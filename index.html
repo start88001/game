@@ -39,16 +39,17 @@ const mat=c=>new THREE.MeshStandardMaterial({color:c});
 function mesh(geo,c,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),ball=r=>new THREE.SphereGeometry(r,16,12),cone=(r,h)=>new THREE.ConeGeometry(r,h,16);
 
-const EX=[['점핑잭','🤸','팔다리를 활짝 벌렸다 모아요.'],['푸시업','💪','무릎을 대도 괜찮아요. 팔을 굽혔다 펴요.'],['스쿼트','🏋️','의자에 앉듯이 앉았다 일어나요.'],['클라이머','🧗','엎드려서 무릎을 번갈아 당겨요.'],['개구리 점프','🐸','개구리처럼 웅크렸다가 폴짝 뛰어요.'],['학다리','🦩','한 발로 서서 팔을 벌리고 버텨요.'],['달리기','🏃','무릎을 높이 들고 달려요.'],['슈퍼맨','🦸','배를 대고 엎드려 팔다리를 번쩍 들어요.']];
+const EX=[['점핑잭','🤸','팔다리를 활짝 벌렸다 모아요.'],['푸시업','💪','무릎을 대도 괜찮아요. 팔을 굽혔다 펴요.'],['스쿼트','🏋️','의자에 앉듯이 앉았다 일어나요.'],['클라이머','🧗','엎드려서 무릎을 번갈아 당겨요.'],['개구리 점프','🐸','개구리처럼 웅크렸다가 폴짝 뛰어요.'],['학다리','🦩','한 발로 서서 팔을 벌리고 버텨요.'],['제자리 달리기','🏃','무릎을 높이 들고 달려요.'],['슈퍼맨','🦸','배를 대고 엎드려 팔다리를 번쩍 들어요.']];
 const CELLS=['S',0,2,'C',4,1,'H',6,3,5,0,'H',7,2,1,'C',3,4,'R',6,0,'C',5,2,7,'H',3,4,1,'H',0,'C',6,2,'G',5];
 const SPECIAL={S:['출발','🚩','#ffffff'],C:['황금 코인','🪙','#ffd23f'],H:['황금 방패','🛡️','#ffa62b'],R:['휴식','😴','#b9a7ff'],G:['휴식칸으로','⏪','#ff7a8a']};
-function where(i){const[x,z]=i<9?[i,0]:i<18?[9,i-9]:i<27?[27-i,9]:[0,36-i];return new THREE.Vector3(x-4.5,.1,4.5-z)}
+function where(i){const[x,z]=i<9?[i,0]:i<18?[9,i-9]:i<27?[27-i,9]:[0,36-i];return new THREE.Vector3(z-4.5,.1,4.5-x)}
 CELLS.forEach((c,i)=>{const[name,icon,col]=SPECIAL[c]||[EX[c][0],EX[c][1],i%2?'#b8f28b':'#8fe3d0'];const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle=col;g.fillRect(0,0,128,128);g.textAlign='center';g.fillStyle='#17325c';g.font='54px sans-serif';g.fillText(icon,64,66);g.font='22px Jua,sans-serif';g.fillText(name,64,108,120);
 const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const side=mat('#ffffff'),top=new THREE.MeshBasicMaterial({map:t});const m=new THREE.Mesh(box(.96,.2,.96),[side,side,top,side,side,side]);m.position.copy(where(i)).setY(0);scene.add(m)});
 mesh(box(8,.1,8),'#5bbf6a',scene,0,-.05,0);
 
+const ALT=[['분홍','#ff4fa3'],['주황','#ff9f1c'],['민트','#17c3b2'],['갈색','#8d5524'],['검정','#333a4d']];
 const CHARS=[['꼬마 로봇','🤖','#28d7ff'],['우주비행사','🧑‍🚀','#f4f6ff'],['번개 닌자','🥷','#8b4dff'],['꼬마 마법사','🧙','#2d46b9'],['불꽃 소방관','🧑‍🚒','#e8402f'],['블록맨','🧱','#3fbf4a']];
-function makeChar(k){const col=CHARS[k][2],root=new THREE.Group(),body=new THREE.Group();root.add(body);body.position.y=.7;
+function makeChar(k,col=CHARS[k][2]){const root=new THREE.Group(),body=new THREE.Group();root.add(body);body.position.y=.7;
 mesh(box(.46,.55,.28),col,body,0,.28,0);const blocky=k==0||k==5;
 const head=mesh(blocky?box(.42,.4,.4):ball(.24),k==0?col:k==2?col:'#ffd3a8',body,0,.8,0);
 for(const x of[-.09,.09])mesh(ball(.035),'#17325c',head,x,.02,.22);
@@ -88,7 +89,7 @@ async function roll(title,n,lo,hi){say(title+' 팔을 번쩍 올려 주사위를
 let v;for(let i=0;i<10;i++){v=Array.from({length:n},()=>rnd(lo,hi));panel.innerHTML=`<div class="big">${v.map(x=>'🎲'+x).join(' ')}</div>`;tone(300+rnd(0,400),.06);await wait(80)}await wait(900);return v}
 
 let zoom=null,players=[],laps=1,turn=0,demo=null,demoEx=8,winner=false,sparks=[];
-function hud(){$('#hud').innerHTML=players.map((p,i)=>`<div class="${i==turn?'on':''}" style="border-color:${CHARS[p.k][2]}">${CHARS[p.k][1]} ${CHARS[p.k][0]} 🪙${p.coin} ${p.shield?'🛡️':''}${p.rest?'😴':''} ${p.lap}/${laps}바퀴</div>`).join('')}
+function hud(){$('#hud').innerHTML=players.map((p,i)=>`<div class="${i==turn?'on':''}" style="border-color:${p.col}">${CHARS[p.k][1]} ${p.name} 🪙${p.coin} ${p.shield?'🛡️':''}${p.rest?'😴':''} ${p.lap}/${laps}바퀴</div>`).join('')}
 function place(p,i){const o=players.indexOf(p);p.m.position.copy(where(p.pos)).add(new THREE.Vector3((o%3-1)*.25,0,(o>2?.2:-.15)))}
 async function announce(text,ms=600){panel.innerHTML=text;hud();await say(text);await wait(ms)}
 async function coins(p,max){const[v]=await roll('코인 주사위!',1,1,max);p.coin+=v;tune([988,1319]);await announce(`🪙 코인 ${v}개를 얻었어요!`)}
@@ -105,7 +106,7 @@ zoom=null;pose(p.m,-1,0);p.m.scale.setScalar(.65);p.m.rotation.y=0;players.forEa
 if(skip)return announce('괜찮아요. 쉬어 가요.');
 tune([784,1047,1319]);await announce('그만! 참 잘했어요! 이제 황금 코인 주사위!');await coins(p,3)}
 
-async function playTurn(p){const who=CHARS[p.k][0];hud();
+async function playTurn(p){const who=p.name;hud();
 if(p.rest){await announce(`${who}, 휴식 칸이에요.`);if(p.shield){p.shield=false;p.rest=false;await announce('🛡️ 방패로 탈출! 다음 차례에 이동해요.');return}
 const[a,b]=await roll('같은 숫자가 나오면 탈출!',2,3,6);if(a==b||++p.fail>=3){p.rest=false;await announce('탈출 성공! 다음 차례에 이동해요.')}else await announce(`아쉬워요. 더 쉬어요. (${p.fail}/3)`);return}
 const[v]=await roll(`${who} 차례예요.`,1,1,6);
@@ -125,14 +126,14 @@ say('몇 바퀴 할까요? 왼팔은 한 바퀴, 양팔은 두 바퀴, 오른팔
 laps=await ask('몇 바퀴? 팔을 1.5초 들고 있어요<br><progress id="gauge" value="0"></progress>',[['✋ 왼팔 1바퀴',1],['🙌 양팔 2바퀴',2],['🤚 오른팔 3바퀴',3]],'lap');
 await announce(`${laps}바퀴를 골랐어요!`);
 say('몇 명이 할까요?');const n=await ask('몇 명이 할까요?',[2,3,4,5,6].map(x=>[x+'명',x]));
-for(let i=0;i<n;i++){say(`${i+1}번 친구, 캐릭터를 골라요.`);const k=await ask(`${i+1}번 친구의 캐릭터`,CHARS.map((c,k)=>[c[1]+' '+c[0],k]).filter(([,k])=>!players.some(p=>p.k==k)));const p={k,m:makeChar(k),pos:0,lap:0,coin:0,shield:false,rest:false,fail:0};p.m.scale.setScalar(.65);scene.add(p.m);players.push(p);place(p);tone(700)}
+for(let i=0;i<n;i++){say(`${i+1}번 친구, 캐릭터를 골라요.`);const k=await ask(`${i+1}번 친구의 캐릭터`,CHARS.map((c,k)=>[c[1]+' '+c[0],k]));const same=players.filter(o=>o.k==k).length,col=same?ALT[same-1][1]:CHARS[k][2],name=CHARS[k][0]+(same?`(${ALT[same-1][0]})`:'');if(same)say(`같은 친구가 있어서 ${ALT[same-1][0]}색으로 바꿨어요.`);const p={k,col,name,m:makeChar(k,col),pos:0,lap:0,coin:0,shield:false,rest:false,fail:0};p.m.scale.setScalar(.65);scene.add(p.m);players.push(p);place(p);tone(700);if(same)await wait(2500)}
 while(!winner){await playTurn(players[turn]);if(!winner)turn=(turn+1)%n}
 const score=p=>p.coin*1000+p.lap*36+p.pos,best=Math.max(...players.map(score)),champs=players.filter(p=>score(p)==best);
-champs.forEach((p,i)=>{demo=makeChar(p.k);demo.scale.setScalar(2.6);demo.position.set((i-(champs.length-1)/2)*2,.3,0);scene.add(demo);demo.win=true;p.champ=demo});
-const names=champs.map(p=>CHARS[p.k][0]).join(', ');tune([523,523,523,659,784,659,784,1047],.18,'square');
+champs.forEach((p,i)=>{demo=makeChar(p.k,p.col);demo.scale.setScalar(2.6);demo.position.set((i-(champs.length-1)/2)*2,.3,0);scene.add(demo);demo.win=true;p.champ=demo});
+const names=champs.map(p=>p.name).join(', ');tune([523,523,523,659,784,659,784,1047],.18,'square');
 const fw=setInterval(firework,450);setTimeout(()=>clearInterval(fw),12000);
 await wait(1600);say(`축하해요! 코인왕은 ${names}!`);
-await ask(`<div class="big">🏆 ${names} 우승!</div>${players.map(p=>CHARS[p.k][1]+' 🪙'+p.coin).join('　')}`,[['다시 하기']]);location.reload()}
+await ask(`<div class="big">🏆 ${names} 우승!</div>${players.map(p=>CHARS[p.k][1]+p.name+' 🪙'+p.coin).join('　')}`,[['다시 하기']]);location.reload()}
 
 function firework(){const c=new THREE.Color().setHSL(Math.random(),1,.55),x=rnd(-4,4),y=rnd(2,5);tone(rnd(80,160),.4,0,'sawtooth',.15);
 for(let i=0;i<40;i++){const m=new THREE.Mesh(box(.1,.1,.1),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,0);m.v=new THREE.Vector3().randomDirection().multiplyScalar(2+Math.random()*2);m.life=1.5;scene.add(m);sparks.push(m)}}
